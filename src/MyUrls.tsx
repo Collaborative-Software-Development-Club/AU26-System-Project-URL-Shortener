@@ -48,6 +48,14 @@ function DescriptionInput({ code, description }: { code: string, description: st
 }
 
 export default function MyUrls() {
+  const [confirmation, setConfirmation] = useState<{ code: string, expires: number } | null>(null);
+
+  useEffect(() => {
+    if (!confirmation) return;
+    const timer = window.setTimeout(() => setConfirmation(null), 1000);
+    return () => window.clearTimeout(timer);
+  }, [confirmation]);
+
   const copy = useMutation({
     mutationFn: (code: string) => navigator.clipboard.writeText(`${window.location.origin}/${code}`)
   });
@@ -88,6 +96,8 @@ export default function MyUrls() {
         <ul className="url-list">
           {urls.map((urlObj) => {
             const timestamp = urlObj.create_time * 1000;
+            const confirming = confirmation?.code === urlObj.code;
+            const deleting = deletion.isPending && deletion.variables === urlObj.code;
 
             return (
               <li className="url-card" key={urlObj.code ?? urlObj.url}>
@@ -106,13 +116,20 @@ export default function MyUrls() {
                 </div>
                 <div className="url-card-footer">
                   <small>Created {new Date(timestamp).toLocaleDateString()}</small>
-                  <button type="button" className="url-delete-btn" aria-label={`Delete ${urlObj.url}`}
+                  <button type="button" className={`url-delete-btn${confirming ? " url-delete-confirm" : ""}`}
+                    aria-label={`${deleting ? "Deleting" : confirming ? "Confirm deletion of" : "Delete"} ${urlObj.url}`}
                     disabled={deletion.isPending}
                     onClick={() => {
-                      if (urlObj.code) deletion.mutate(urlObj.code)
+                      if (!urlObj.code) return;
+                      if (confirmation?.code === urlObj.code && Date.now() < confirmation.expires) {
+                        setConfirmation(null);
+                        deletion.mutate(urlObj.code);
+                      } else {
+                        setConfirmation({ code: urlObj.code, expires: Date.now() + 1000 });
+                      }
                     }}
                   >
-                    Delete
+                    <span aria-live="polite">{deleting ? "Deleting..." : confirming ? "Confirm Deletion?" : "Delete"}</span>
                   </button>
                 </div>
               </li>
