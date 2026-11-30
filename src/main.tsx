@@ -34,7 +34,7 @@ export default function App() {
       if (!response.ok) throw new Error("Logout failed")
       await queryClient.invalidateQueries({ queryKey: ["session"] })
       window.location.href = "/app/home"
-    } catch (e) {
+    } catch {
       window.location.href = "/app/error?e=Could%20not%20log%20out."
     }
   }

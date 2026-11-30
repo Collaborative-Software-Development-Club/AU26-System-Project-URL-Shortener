@@ -3,7 +3,8 @@ import type { Env } from "../types.ts"
 import { getSessionUserId } from "../session.ts"
 import { HTTPException } from "hono/http-exception"
 import { zValidator } from "@hono/zod-validator"
-import { AnalyticsQuerySchema, ShortCodeParamsSchema, UpdateDescriptionSchema, UrlsQuerySchema } from "../../shared/schema.ts"
+import { ShortCodeParamsSchema, UpdateDescriptionSchema, UrlsQuerySchema } from "../../shared/schema.ts"
+import { analyticsRange, fillDailyClicks } from "../analytics.ts"
 
 type LinkRow = {
   url: string
@@ -43,32 +44,39 @@ const protectedRoutes = new Hono<Env>()
     return c.json({ url })
   })
 
-  .get("/urls/:code/analytics", zValidator("param", ShortCodeParamsSchema), zValidator("query", AnalyticsQuerySchema), async (c) => {
+  .get("/urls/:code/analytics", zValidator("param", ShortCodeParamsSchema), async (c) => {
     const { code } = c.req.valid("param")
     const owned = await c.env.DB.prepare("SELECT id FROM links WHERE code = ? AND owner = ?")
       .bind(code, c.get("userId")).first()
     if (!owned) return c.json({ error: "URL not found" }, 404)
-    const { start, end, page } = c.req.valid("query")
+    const { start, end } = analyticsRange()
     // Dataset names come from deployment configuration, never request input.
     const table = `events.analyticsEngine."${c.env.ANALYTICS_DATASET}"`
+    // The Analytics SQL binding automatically weights COUNT for sampling.
+    // https://developers.cloudflare.com/analytics/sql-api/sql-reference/functions/
     const where = "WHERE index1 = $code AND timestamp >= $start AND timestamp < $end"
     const params = { code, start, end }
     try {
-      const [locations, events] = await Promise.all([
+      const [locations, daily, browsers] = await Promise.all([
         c.env.ANALYTICS_SQL.query<{
           country: string, city: string, latitude: number, longitude: number, count: number
         }>({
           query: `SELECT blob4 AS country, blob5 AS city, double1 AS latitude, double2 AS longitude, COUNT(*) AS count FROM ${table} ${where} GROUP BY blob4, blob5, double1, double2 ORDER BY count DESC LIMIT 1000`,
           params
         }),
-        c.env.ANALYTICS_SQL.query<{
-          timestamp: string, country: string, city: string, user_agent: string, referrer: string
-        }>({
-          query: `SELECT timestamp, blob4 AS country, blob5 AS city, blob2 AS user_agent, blob3 AS referrer FROM ${table} ${where} ORDER BY timestamp DESC, blob4, blob5, blob2, blob3 LIMIT 51 OFFSET ${page * 50}`,
+        c.env.ANALYTICS_SQL.query<{ day: number, count: number }>({
+          query: `SELECT toUnixTimestamp(toStartOfInterval(timestamp, INTERVAL '1' DAY, 'UTC')) AS day, COUNT(*) AS count FROM ${table} ${where} GROUP BY day ORDER BY day`,
+          params
+        }),
+        // Keep the stored column name: the remote validator rejects the browser alias.
+        c.env.ANALYTICS_SQL.query<{ blob2: string, count: number }>({
+          query: `SELECT blob2, COUNT(*) AS count FROM ${table} ${where} GROUP BY blob2 ORDER BY count DESC, blob2 LIMIT 20`,
           params
         })
       ])
-      return c.json({ locations: locations.data, events: events.data.slice(0, 50), hasMore: events.data.length > 50 })
+      return c.json({ start, end, locations: locations.data,
+        daily: fillDailyClicks(start, end, daily.data),
+        browsers: browsers.data.map(row => ({ browser: row.blob2, count: row.count })) })
     } catch (error) {
       console.error("Analytics query failed", error)
       return c.json({ error: "Analytics are temporarily unavailable" }, 503)

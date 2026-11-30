@@ -189,3 +189,28 @@ GET /`code`
 **Errors**:
 
 URL not found: HTTP 404, displays single-page app with not-found page
+## URL click analytics
+
+`GET /api/user/urls/:code/analytics` requires a valid session and ownership of the
+URL. It returns 401 without a session, 404 for a missing or unowned URL, and 503
+when analytics cannot be queried. No date or pagination parameters are required.
+
+The response contains `start` and `end` ISO timestamps, `daily` entries with
+`date` (UTC YYYY-MM-DD) and `count`, `locations` with country, city, latitude,
+longitude and count, and `browsers` with browser and count. All queries cover the
+same trailing three calendar months, with month-end clamping. Daily buckets are
+ordered and zero-filled; the boundary days can be partial. The one-week chart
+view displays the last seven UTC dates without changing the map or browser range.
+Locations are limited to the 1,000 most frequent groups and browsers to the top
+20 groups. Counts are estimates and ingestion may be delayed.
+
+Redirects record a browser family in `blob2` instead of the raw user agent.
+Classification is best effort: browsers that mask their identity cannot always
+be distinguished. This schema assumes a fresh dataset; no legacy conversion is
+performed.
+
+The implementation follows Cloudflare's [three-month retention limit](https://developers.cloudflare.com/analytics/analytics-engine/limits/)
+and [Analytics SQL time buckets and sampling rules](https://developers.cloudflare.com/analytics/sql-api/sql-reference/functions/).
+The Workers Analytics SQL binding uses the newer Analytics SQL dialect, where
+`COUNT(*)` already applies sample weights, rather than the separate legacy
+Analytics Engine HTTP SQL API that requires explicit `_sample_interval` weights.

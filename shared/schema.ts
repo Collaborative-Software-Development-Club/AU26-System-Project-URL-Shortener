@@ -14,12 +14,6 @@ export const UpdateDescriptionSchema = z.object({
   description: z.string()
 })
 
-export const AnalyticsQuerySchema = z.object({
-  start: z.iso.datetime(),
-  end: z.iso.datetime(),
-  page: z.coerce.number().int().min(0).max(10000).default(0)
-}).refine(value => Date.parse(value.start) < Date.parse(value.end), "Invalid date range")
-
 export const UsernameSchema = z.string()
   .min(1)
   .max(63)

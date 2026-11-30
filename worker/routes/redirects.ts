@@ -3,6 +3,7 @@ import type { Env } from "../types.ts"
 import { InvalidCodeError } from "../short-code-generation.ts"
 import response404 from "../reponses/not-found.ts"
 import { ShortCodeParamsSchema } from "../../shared/schema.ts"
+import { browserFromUserAgent } from "../browser.ts"
 
 const redirects = new Hono<Env>()
 
@@ -34,7 +35,7 @@ const redirects = new Hono<Env>()
         "indexes": [String(code)],
         "blobs": [
           c.req.header("CF-Connecting-IP") ?? "",
-          c.req.header("User-Agent") ?? "",
+          browserFromUserAgent(c.req.header("User-Agent") ?? ""),
           c.req.header("Referer") ?? "",
           String(c.req.raw.cf?.country ?? ""),
           String(c.req.raw.cf?.city ?? "")

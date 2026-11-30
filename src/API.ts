@@ -47,6 +47,7 @@ export async function createAccount(submitted: Credentials) {
   })
 
   if (!res.ok) {
+    if (res.status === 409) throw new Error("Username already taken")
     if (res.status >= 500) throw new Error("internal server error")
     else throw new Error("Could not create account")
   }
@@ -113,9 +114,9 @@ export async function getUrl(code: string) {
   return (await response.json()).url
 }
 
-export async function getUrlAnalytics(code: string, start: string, end: string, page: number) {
+export async function getUrlAnalytics(code: string) {
   const response = await client.api.user.urls[":code"].analytics.$get({
-    param: { code }, query: { start, end, page: String(page) }
+    param: { code }
   })
   if (!response.ok) throw new Error("Could not load analytics. Try again shortly.")
   return response.json()

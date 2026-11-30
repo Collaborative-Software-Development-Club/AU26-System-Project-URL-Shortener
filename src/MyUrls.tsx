@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { deleteUrl, getUrls, updateDescription } from "./API";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import UrlDetails from "./UrlDetails";
 
 function DescriptionInput({ code, description }: { code: string, description: string | null }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -48,6 +49,7 @@ function DescriptionInput({ code, description }: { code: string, description: st
 }
 
 export default function MyUrls() {
+  const [expandedCode, setExpandedCode] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [confirmation, setConfirmation] = useState<{ code: string, expires: number } | null>(null);
 
@@ -67,13 +69,6 @@ export default function MyUrls() {
   });
   const urls = data?.urls ?? [];
 
-  // Deleting the final URL on a page can leave it empty.
-  useEffect(() => {
-    if (data && data.urls.length === 0 && page > 0 && !isFetching) {
-      setPage(value => Math.max(0, value - 1));
-    }
-  }, [data, page, isFetching]);
-
   const queryClient = useQueryClient();
   const deletion = useMutation({
     mutationFn: deleteUrl,
@@ -81,6 +76,11 @@ export default function MyUrls() {
       queryClient.invalidateQueries({ queryKey: ["urls"] })
     }
   })
+
+  // Adjust before rendering an empty page after its final URL was deleted.
+  if (data && data.urls.length === 0 && page > 0 && !isFetching) {
+    setPage(page - 1);
+  }
 
   return (
     <main className="my-urls-dashboard">
@@ -123,7 +123,11 @@ export default function MyUrls() {
                       Created {new Date(timestamp).toLocaleDateString()}
                     </span>
                     {" · "}{urlObj.total_clicks.toLocaleString()} {urlObj.total_clicks === 1 ? "Click" : "Clicks"}
-                    {urlObj.code && <> · <a className="link-underline" href={`/app/urls/${urlObj.code}`}>Details</a></>}
+                    {urlObj.code && <> · <button type="button" className="link-underline url-details-toggle"
+                      aria-expanded={expandedCode === urlObj.code} aria-controls={`details-${urlObj.code}`}
+                      onClick={() => setExpandedCode(current => current === urlObj.code ? null : urlObj.code)}>
+                      {expandedCode === urlObj.code ? "Hide details" : "Details"}
+                    </button></>}
                   </small>
                   <button type="button" className={`url-delete-btn${confirming ? " url-delete-confirm" : ""}`}
                     aria-label={`${deleting ? "Deleting" : confirming ? "Confirm deletion of" : "Delete"} ${urlObj.url}`}
@@ -141,6 +145,7 @@ export default function MyUrls() {
                     <span aria-live="polite">{deleting ? "Deleting..." : confirming ? "Confirm Deletion?" : "Delete"}</span>
                   </button>
                 </div>
+                {urlObj.code && expandedCode === urlObj.code && <UrlDetails code={urlObj.code} />}
               </li>
             );
           })}
@@ -149,10 +154,10 @@ export default function MyUrls() {
       {deletion.error && <p className="inline-error" role="alert">{deletion.error.message}</p>}
       <nav className="detail-actions" aria-label="URL pages">
         <button type="button" className="navbar-item-solid" disabled={page === 0 || isFetching || deletion.isPending}
-          onClick={() => { setConfirmation(null); setPage(value => value - 1); }}>Previous</button>
+          onClick={() => { setExpandedCode(null); setConfirmation(null); setPage(value => value - 1); }}>Previous</button>
         <span aria-live="polite">Page {page + 1}</span>
         <button type="button" className="navbar-item-solid" disabled={!data?.hasMore || isFetching || deletion.isPending}
-          onClick={() => { setConfirmation(null); setPage(value => value + 1); }}>Next</button>
+          onClick={() => { setExpandedCode(null); setConfirmation(null); setPage(value => value + 1); }}>Next</button>
       </nav>
     </main>
   )

@@ -7,7 +7,6 @@ import Home from "./Home"
 import Login from "./Login"
 import CreateAccount from "./CreateAccount"
 import MyUrls from "./MyUrls"
-import UrlDetails from "./UrlDetails"
 
 const ErrorPage = ({ children }: { children: string | null }) => (
   <main>
@@ -43,12 +42,6 @@ export default function Page({ loggedIn }: Props) {
     navigation.addEventListener("navigate", handleNavigation)
     return () => navigation.removeEventListener("navigate", handleNavigation)
   }, [])
-
-  const detail = /^\/app\/urls\/([A-Za-z0-9_-]{2,11})$/.exec(path)
-  if (detail) {
-    if (!loggedIn) return <ErrorPage>Log in to access this page</ErrorPage>
-    return <UrlDetails key={detail[1]} code={detail[1]} />
-  }
 
   switch (path) {
     case "/app/home":

@@ -76,3 +76,18 @@ independent lookup/login checks. Dedicated tests still require the documented
 204 for account creation and login. A fixture failure is a test failure, never a
 skip. Current implementation defects are expected to produce a red test run;
 do not change expectations merely to match the implementation.
+
+## URL analytics
+
+Run the dependency-free unit and mocked route tests with Node.js 22.15+ (or a
+newer Node release with native TypeScript support and `module.registerHooks`):
+
+```sh
+node --test tests/analytics-schema.test.mjs tests/analytics-routes.test.mjs
+```
+
+These cover month-end retention boundaries, UTC gap filling, browser-family
+classification, route auth/ownership gates, aggregate response assembly, query
+failure responses, and redirect analytics writes. The route tests stub the
+Cloudflare runtime and session lookup; they do not validate live Cloudflare SQL
+execution or session cryptography.

@@ -69,7 +69,7 @@ const auth = new Hono<Env>()
       results = await c.env.DB.batch<{ id: number }>(statements)
     } catch (error) {
       if (error instanceof Error && error.message.includes("UNIQUE constraint failed: users.username")) {
-        throw new HTTPException(409)
+        return c.json({ error: "Username already taken" }, 409)
       }
       throw error
     }
