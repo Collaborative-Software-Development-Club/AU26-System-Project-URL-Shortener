@@ -119,7 +119,9 @@ export default function MyUrls() {
                 </div>
                 <div className="url-card-footer">
                   {urlObj.code && <a className="link-underline" href={`/app/urls/${urlObj.code}`}>Details & analytics</a>}
-                  <small>Created {new Date(timestamp).toLocaleDateString()}</small>
+                  <small title={new Date(timestamp).toLocaleString(undefined, { timeZoneName: "short" })}>
+                    Created {new Date(timestamp).toLocaleDateString()}
+                  </small>
                   <button type="button" className={`url-delete-btn${confirming ? " url-delete-confirm" : ""}`}
                     aria-label={`${deleting ? "Deleting" : confirming ? "Confirm deletion of" : "Delete"} ${urlObj.url}`}
                     disabled={deletion.isPending}

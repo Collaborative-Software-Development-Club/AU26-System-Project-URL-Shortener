@@ -15,7 +15,7 @@ const CopyButton = ({ isSuccessState }: { isSuccessState: boolean }) => {
 export default function Home() {
 
   const [isSuccessState, setSuccessState] = useState(false)
-  const [urlField] = useState("")
+  const [urlField, setUrlField] = useState("")
   const [errorMessage, setError] = useState("")
 
   const queryClient = useQueryClient()
@@ -34,6 +34,7 @@ export default function Home() {
 
   const copyShortenedUrl = async (formData: FormData) => {
     const submitted = formData.get("url") as string
+    setUrlField(submitted) // Preserve the URL when React resets the form after submission.
     const url = URL.parse(submitted);
     if (!url) return;
     if (url.host == window.location.host) return;
