@@ -90,6 +90,15 @@ export async function deleteUrl(code: string) {
   }
 }
 
+export async function updateDescription(code: string, description: string) {
+  const response = await client.api.user.urls[":code"].$patch({
+    param: { code },
+    json: { description }
+  })
+
+  if (!response.ok) throw new Error("Could not save description")
+}
+
 export async function getSession() {
   const response = await client.api.session.$get()
 

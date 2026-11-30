@@ -10,6 +10,10 @@ export const ShortenRequestSchema = z.object({
   url: DestinationUrlSchema
 })
 
+export const UpdateDescriptionSchema = z.object({
+  description: z.string()
+})
+
 export const UsernameSchema = z.string()
   .min(1)
   .max(63)

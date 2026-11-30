@@ -3,7 +3,7 @@ import type { Env } from "../types.ts"
 import { getSessionUserId } from "../session.ts"
 import { HTTPException } from "hono/http-exception"
 import { zValidator } from "@hono/zod-validator"
-import { UrlsQuerySchema } from "../../shared/schema.ts"
+import { UpdateDescriptionSchema, UrlsQuerySchema } from "../../shared/schema.ts"
 
 type LinkRow = {
   url: string
@@ -35,9 +35,19 @@ const protectedRoutes = new Hono<Env>()
   })
 
 
-// protectedRoutes.patch("/urls/:code", async (c) => {
+  .patch("/urls/:code", zValidator("json", UpdateDescriptionSchema), async (c) => {
+    const { description } = c.req.valid("json")
+    const result = await c.env.DB
+      .prepare("UPDATE links SET description = ? WHERE code = ? AND owner = ?")
+      .bind(description, c.req.param("code"), c.get("userId"))
+      .run()
 
-// })
+    if (result.meta.changes === 0) {
+      return c.json({ error: "URL not found" }, 404)
+    }
+
+    return c.body(null, 204)
+  })
 
 
 .delete("/urls/:code", async (c) => {

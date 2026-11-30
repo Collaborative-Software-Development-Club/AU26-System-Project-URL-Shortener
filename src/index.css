@@ -193,10 +193,6 @@ My URLs
 }
 
 .url-count {
-  padding: 5px 12px;
-  border: 1px solid var(--accent-border);
-  border-radius: 20px;
-  background-color: var(--accent-bg);
   color: var(--accent);
   white-space: nowrap;
 }
@@ -220,17 +216,70 @@ My URLs
   gap: 8px;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 8px;
   overflow-wrap: anywhere;
 }
 
 .url-card-link {
   color: var(--accent);
-  font-weight: 700;
+  font-weight: 400;
+  text-decoration: underline;
+  min-width: 0;
+}
+
+.url-card-destination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.url-card-copy-btn {
+  margin-left: auto;
+  padding: 6px 12px;
+  background-color: var(--accent-bg);
+  color: var(--accent);
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.url-card-copy-btn:hover {
+  background-color: var(--accent);
+  color: var(--bg);
 }
 
 .url-card small {
   font-size: 0.85rem;
+}
+
+.url-description {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.url-description input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border-color: transparent;
+  border-radius: 0;
+  font-weight: 700;
+  color: var(--text-h);
+}
+
+.url-description input:focus {
+  border-color: var(--accent);
+}
+
+.url-description input::placeholder {
+  font-weight: 400;
+  font-style: italic;
+  color: color-mix(in srgb, var(--text) 65%, var(--bg));
+  opacity: 1;
+}
+
+.url-description small {
+  flex-shrink: 0;
 }
 
 .url-card-footer {
@@ -243,15 +292,15 @@ My URLs
 
 .url-delete-btn {
   padding: 6px 12px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--error) 10%, transparent);
   color: var(--error);
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .url-delete-btn:hover {
-  background-color: color-mix(in srgb, var(--error) 10%, transparent);
+  background-color: var(--error);
+  color: var(--bg);
 }
 
 .url-delete-btn:focus-visible {
