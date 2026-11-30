@@ -48,6 +48,7 @@ function DescriptionInput({ code, description }: { code: string, description: st
 }
 
 export default function MyUrls() {
+  const [page, setPage] = useState(0);
   const [confirmation, setConfirmation] = useState<{ code: string, expires: number } | null>(null);
 
   useEffect(() => {
@@ -60,10 +61,18 @@ export default function MyUrls() {
     mutationFn: (code: string) => navigator.clipboard.writeText(`${window.location.origin}/${code}`)
   });
 
-  const { data: urls = [], isPending, error } = useQuery({
-    queryKey: ["urls", 0],
-    queryFn: () => getUrls(0)
+  const { data, isPending, isFetching, error } = useQuery({
+    queryKey: ["urls", page],
+    queryFn: () => getUrls(page)
   });
+  const urls = data?.urls ?? [];
+
+  // Deleting the final URL on a page can leave it empty.
+  useEffect(() => {
+    if (data && data.urls.length === 0 && page > 0 && !isFetching) {
+      setPage(value => Math.max(0, value - 1));
+    }
+  }, [data, page, isFetching]);
 
   const queryClient = useQueryClient();
   const deletion = useMutation({
@@ -73,24 +82,18 @@ export default function MyUrls() {
     }
   })
 
-  if (isPending) {
-    return <main>Loading URLS...</main>
-  }
-
-  if (error) {
-    return <main><span className="inline-error">Error: {error.message}</span></main>
-  }
-
   return (
     <main className="my-urls-dashboard">
       <header className="my-urls-header">
         <h1>My URLs</h1>
-        <span className="url-count" aria-label={`${urls.length} URLs`}>
-          {urls.length} {urls.length === 1 ? "URL" : "URLs"}
-        </span>
+        {data && <span className="url-count">
+          {urls.length} {urls.length === 1 ? "URL" : "URLs"} on this page
+        </span>}
       </header>
 
-      {urls.length === 0 ? (
+      {isPending ? <p role="status">Loading URLs...</p> : error ? (
+        <p className="inline-error" role="alert">Error: {error.message}</p>
+      ) : urls.length === 0 && page === 0 ? (
         <p className="empty-state">You haven't created any URLs yet.</p>
       ) : (
         <ul className="url-list">
@@ -138,6 +141,14 @@ export default function MyUrls() {
           })}
         </ul>
       )}
+      {deletion.error && <p className="inline-error" role="alert">{deletion.error.message}</p>}
+      <nav className="detail-actions" aria-label="URL pages">
+        <button type="button" className="navbar-item-solid" disabled={page === 0 || isFetching || deletion.isPending}
+          onClick={() => { setConfirmation(null); setPage(value => value - 1); }}>Previous</button>
+        <span aria-live="polite">Page {page + 1}</span>
+        <button type="button" className="navbar-item-solid" disabled={!data?.hasMore || isFetching || deletion.isPending}
+          onClick={() => { setConfirmation(null); setPage(value => value + 1); }}>Next</button>
+      </nav>
     </main>
   )
 

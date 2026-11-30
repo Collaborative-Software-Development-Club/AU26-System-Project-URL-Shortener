@@ -62,7 +62,7 @@ export async function getUrls(page: number) {
   }
 
   const data = await response.json()
-  return data.urls;
+  return data;
 }
 
 export async function shortenUrl(url: string) {

@@ -28,11 +28,11 @@ const protectedRoutes = new Hono<Env>()
     const { page } = c.req.valid("query"); 
 
     const result = await c.env.DB
-      .prepare("SELECT url, code, description, create_time, total_clicks FROM links WHERE owner = ? ORDER BY create_time DESC LIMIT 50 OFFSET ?")
+      .prepare("SELECT url, code, description, create_time, total_clicks FROM links WHERE owner = ? ORDER BY create_time DESC, id DESC LIMIT 51 OFFSET ?")
       .bind(c.get("userId"), page * 50)
       .all<LinkRow>()
 
-    return c.json({ urls: result.results })
+    return c.json({ urls: result.results.slice(0, 50), hasMore: result.results.length > 50 })
   })
 
 
