@@ -118,9 +118,12 @@ export default function MyUrls() {
                   )}
                 </div>
                 <div className="url-card-footer">
-                  {urlObj.code && <a className="link-underline" href={`/app/urls/${urlObj.code}`}>Details & analytics</a>}
-                  <small title={new Date(timestamp).toLocaleString(undefined, { timeZoneName: "short" })}>
-                    Created {new Date(timestamp).toLocaleDateString()}
+                  <small>
+                    <span title={new Date(timestamp).toLocaleString(undefined, { timeZoneName: "short" })}>
+                      Created {new Date(timestamp).toLocaleDateString()}
+                    </span>
+                    {" · "}{urlObj.total_clicks.toLocaleString()} {urlObj.total_clicks === 1 ? "Click" : "Clicks"}
+                    {urlObj.code && <> · <a className="link-underline" href={`/app/urls/${urlObj.code}`}>Details</a></>}
                   </small>
                   <button type="button" className={`url-delete-btn${confirming ? " url-delete-confirm" : ""}`}
                     aria-label={`${deleting ? "Deleting" : confirming ? "Confirm deletion of" : "Delete"} ${urlObj.url}`}
