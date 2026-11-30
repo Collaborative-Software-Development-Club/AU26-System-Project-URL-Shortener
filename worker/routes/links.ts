@@ -1,7 +1,7 @@
 import { Hono } from "hono"
 import type { Env } from "../types.ts"
 import { encode } from "../short-code-generation.ts"
-import { getSessionUserId } from "../session.ts"
+import { ensureBrowserToken, getSessionUserId } from "../session.ts"
 import { zValidator } from "@hono/zod-validator"
 import { ShortenRequestSchema } from "../../shared/schema.ts"
 
@@ -12,10 +12,12 @@ const links = new Hono<Env>()
   .post("/shorten", zValidator('form', ShortenRequestSchema) ,async (c) => {
 
     const request = c.req.valid('form');
+    const userId = await getSessionUserId(c)
+    const token = userId === null ? ensureBrowserToken(c) : null
 
     const insertResult = await c.env.DB
-      .prepare("INSERT INTO links (url, owner) VALUES (?, ?)")
-      .bind(request.url, await getSessionUserId(c))
+      .prepare("INSERT INTO links (url, owner, browser_token) VALUES (?, ?, ?)")
+      .bind(request.url, userId, token)
       .run()
 
     const id = insertResult.meta.last_row_id

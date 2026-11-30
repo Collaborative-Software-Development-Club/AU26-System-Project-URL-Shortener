@@ -1,5 +1,27 @@
 # Live backend contract tests
 
+## Anonymous URL ownership
+
+Run `node tests/ownership.test.mjs <port>` against a local development server.
+This suite checks browser isolation, cookie attributes, signup claims, failed
+signup retries, and duplicate signup races. It creates accounts and links in the
+local database. Shortening requests are assumed to finish before signup begins.
+
+The existing initial migration now also creates the browser-token index.
+For a database that already applied that migration, run
+`npx wrangler d1 execute DB --local --file=migrations/0001_init.sql` to add those
+index without deleting existing data. Migration tracking will not rerun an
+edited migration automatically. Apply the equivalent schema update to hosted
+databases before deploying the new worker.
+
+Signup transfers matching unowned links and clears their browser tokens. Browser tokens
+are random UUIDs stored in unsigned cookies with a one-year lifetime. Expiration is
+enforced only by the browser; the server does not check token age.
+Anonymous URLs created before token tracking, in another
+browser, or after clearing cookies cannot be recovered through signup.
+
+## Existing API contracts
+
 Start a local development instance with its database migrations applied and a
 valid local `KEY`, then run (Node.js 22 or newer):
 

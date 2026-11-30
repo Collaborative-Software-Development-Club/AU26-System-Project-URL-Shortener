@@ -2,7 +2,7 @@
 
 import { env } from "cloudflare:workers"
 import type { Context } from "hono"
-import { deleteCookie, getSignedCookie, setCookie, setSignedCookie } from "hono/cookie"
+import { deleteCookie, getCookie, getSignedCookie, setCookie, setSignedCookie } from "hono/cookie"
 import type { Env } from "./types.ts"
 
 
@@ -57,4 +57,30 @@ export async function getSessionUserId(c: Context<Env>): Promise<number | null> 
   const { userId, expiration }: { userId: number, expiration: number } = JSON.parse(sessionCookie) // We don't have to validate JSON because it could not have been modified by the user
   if (expiration < Date.now() / 1000) return null
   return userId
+}
+
+const browserCookieOptions = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "Strict",
+  path: "/",
+  prefix: "host"
+} as const
+
+export function getBrowserToken(c: Context<Env>): string | null {
+  return getCookie(c, "browser", "host") || null
+}
+
+export function ensureBrowserToken(c: Context<Env>): string {
+  const existing = getBrowserToken(c)
+  if (existing) return existing
+  const token = crypto.randomUUID()
+  setCookie(c, "browser", token, {
+    ...browserCookieOptions, maxAge: 31536000 // 1 year, enforced by the browser
+  })
+  return token
+}
+
+export function clearBrowserCookie(c: Context<Env>) {
+  deleteCookie(c, "browser", browserCookieOptions)
 }

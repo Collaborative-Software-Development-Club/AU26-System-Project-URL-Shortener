@@ -1,7 +1,7 @@
 import { Hono } from "hono"
 import type { Env } from "../types.ts"
 import { HTTPException } from "hono/http-exception"
-import { clearSessionCookies, getSessionUserId, key, setSessionCookies } from "../session.ts"
+import { clearBrowserCookie, clearSessionCookies, getBrowserToken, getSessionUserId, key, setSessionCookies } from "../session.ts"
 import { zValidator } from "@hono/zod-validator"
 import { CreateAccountRequestSchema, HashInformationQuerySchema, LoginRequestSchema } from "../../shared/schema.ts"
 
@@ -53,15 +53,31 @@ const auth = new Hono<Env>()
       request.hash
     )
 
-    // Insert account into DB
-    const dbResult = await c.env.DB
-      .prepare("INSERT INTO users (username, hash, salt) VALUES (?, ?, ?) ON CONFLICT DO NOTHING RETURNING id")
-      .bind(request.username, new Uint8Array(hashBits), request.salt)
-      .first<{ id: number }>()
-    if (dbResult === null) throw new HTTPException(409) // User already exists
+    const token = getBrowserToken(c)
+    const statements = [c.env.DB
+      .prepare("INSERT INTO users (username, hash, salt) VALUES (?, ?, ?) RETURNING id")
+      .bind(request.username, new Uint8Array(hashBits), request.salt)]
+    if (token) {
+      statements.push(
+        c.env.DB.prepare(`UPDATE links SET owner = (SELECT id FROM users WHERE username = ?), browser_token = NULL
+          WHERE browser_token = ? AND owner IS NULL`)
+          .bind(request.username, token)
+      )
+    }
+    let results
+    try {
+      results = await c.env.DB.batch<{ id: number }>(statements)
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("UNIQUE constraint failed: users.username")) {
+        throw new HTTPException(409)
+      }
+      throw error
+    }
+    const userId = results[0]!.results[0]!.id
 
     // Success
-    await setSessionCookies(c, dbResult.id)
+    await setSessionCookies(c, userId)
+    clearBrowserCookie(c)
     return c.body(null, 204)
   })
 

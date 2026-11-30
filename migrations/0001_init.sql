@@ -18,5 +18,6 @@ CREATE TABLE IF NOT EXISTS links (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_links_owner_create_time ON links(owner, create_time DESC); -- Fast link lookup by owner (My Links page)
 CREATE INDEX IF NOT EXISTS idx_links_code ON links(code); -- Fast link lookup by code (nice comment here)
+CREATE INDEX IF NOT EXISTS idx_links_browser_token ON links(browser_token) WHERE owner IS NULL;
 
 PRAGMA optimize;

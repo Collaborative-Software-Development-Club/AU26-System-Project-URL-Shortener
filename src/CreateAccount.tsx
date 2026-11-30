@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { QueryClient, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { createAccount as createAccountUser, type Credentials } from "./API"
 
@@ -15,7 +15,8 @@ export default function CreateAccount() {
     retry: false,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["session"] })
-      window.location.href = "/app/home"
+      await queryClient.invalidateQueries({ queryKey: ["urls"] })
+      window.location.href = "/app/my-urls"
     },
   })
 
