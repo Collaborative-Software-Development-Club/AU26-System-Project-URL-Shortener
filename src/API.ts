@@ -106,3 +106,17 @@ export async function getSession() {
 
     return await response.json()
 }
+
+export async function getUrl(code: string) {
+  const response = await client.api.user.urls[":code"].$get({ param: { code } })
+  if (!response.ok) throw new Error(response.status === 404 ? "URL not found" : "Could not load URL")
+  return (await response.json()).url
+}
+
+export async function getUrlAnalytics(code: string, start: string, end: string, page: number) {
+  const response = await client.api.user.urls[":code"].analytics.$get({
+    param: { code }, query: { start, end, page: String(page) }
+  })
+  if (!response.ok) throw new Error("Could not load analytics. Try again shortly.")
+  return response.json()
+}

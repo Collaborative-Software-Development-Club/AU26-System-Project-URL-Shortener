@@ -15,7 +15,7 @@ const CopyButton = ({ isSuccessState }: { isSuccessState: boolean }) => {
 export default function Home() {
 
   const [isSuccessState, setSuccessState] = useState(false)
-  const [urlField, setUrlField] = useState("")
+  const [urlField] = useState("")
   const [errorMessage, setError] = useState("")
 
   const queryClient = useQueryClient()

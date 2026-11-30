@@ -23,6 +23,13 @@ const redirects = new Hono<Env>()
 
       if (!result) throw new InvalidCodeError()
 
+      c.executionCtx.waitUntil(
+        c.env.DB
+          .prepare("UPDATE links SET total_clicks = total_clicks + 1 WHERE code = ?")
+          .bind(code)
+          .run()
+      )
+
       c.env.ANALYTICS.writeDataPoint({
         "indexes": [String(code)],
         "blobs": [
