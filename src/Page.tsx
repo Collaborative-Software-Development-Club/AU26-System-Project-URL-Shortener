@@ -29,6 +29,8 @@ export default function Page({ loggedIn }: Props) {
     const handleNavigation = (event: NavigateEvent) => {
       const url = new URL(event.destination.url)
       if (!event.canIntercept || event.hashChange || event.downloadRequest || url.origin !== window.location.origin) return
+      // Short links and other server routes must use normal browser navigation.
+      if (!url.pathname.startsWith("/app/")) return
 
       event.intercept({
         handler() {
