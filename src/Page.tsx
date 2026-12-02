@@ -7,6 +7,7 @@ import Home from "./Home"
 import Login from "./Login"
 import CreateAccount from "./CreateAccount"
 import MyUrls from "./MyUrls"
+import Account from "./Account"
 
 const ErrorPage = ({ children }: { children: string | null }) => (
   <main>
@@ -55,6 +56,9 @@ export default function Page({ loggedIn }: Props) {
     case "/app/my-urls":
       if (!loggedIn) return <ErrorPage>Log in to access this page</ErrorPage>
       return <MyUrls />
+    case "/app/account":
+      if (!loggedIn) return <ErrorPage>Log in to access this page</ErrorPage>
+      return <Account />
     case "/app/error":
       const params = new URLSearchParams(window.location.search)
       return <ErrorPage>{params.get("e")}</ErrorPage>

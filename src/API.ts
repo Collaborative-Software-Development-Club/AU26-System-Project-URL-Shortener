@@ -6,6 +6,29 @@ export const client = hc<Server>("/");
 
 export type Credentials = { username: string, password: string }
 
+export async function getAccount() {
+  const response = await client.api.account.$get()
+  if (!response.ok) throw new Error("Could not load account. Please log in again or retry.")
+  return response.json()
+}
+
+export async function changePassword(submitted: { currentPassword: string, newPassword: string }) {
+  // Fetch the current salt each time, including after a previous password change.
+  const account = await getAccount()
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const currentHash = await PBKDF2HashBase64(submitted.currentPassword, Uint8Array.fromBase64(account.salt), 500000, 256)
+  const hash = await PBKDF2HashBase64(submitted.newPassword, salt, 500000, 256)
+  const response = await client.api["change-password"].$post({
+    json: { currentHash, hash, salt: salt.toBase64() }
+  })
+  if (!response.ok) {
+    if (response.status === 403) throw new Error("Current password is incorrect")
+    if (response.status === 401) throw new Error("Please log in again.")
+    if (response.status === 409) throw new Error("Password changed elsewhere. Please try again.")
+    throw new Error("Could not change password. Please try again.")
+  }
+}
+
 export async function loginUser(submitted: Credentials) {
   const hashInfo = await client.api["hash-information"].$get({
     query: { username: submitted.username }

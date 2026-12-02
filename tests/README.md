@@ -1,5 +1,13 @@
 # Live backend contract tests
 
+## Account and password changes
+
+Run `node tests/account.test.mjs <port>` against a local development server with
+its database migrations applied. Tests create disposable accounts and cover
+authentication, read-only account identity, current-password verification,
+input validation, repeated changes, and login with old/new passwords.
+Existing sessions remain signed in after a password change.
+
 ## Anonymous URL ownership
 
 Run `node tests/ownership.test.mjs <port>` against a local development server.

@@ -48,6 +48,7 @@ export default function App() {
         {
           loggedIn ? <>
             <a className="navbar-item" href="/app/my-urls">My URLs</a>
+            <a className="navbar-item" href="/app/account">Account</a>
             <form action={logOut}>
               <LogoutButton />
             </form>

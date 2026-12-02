@@ -41,6 +41,12 @@ export const CreateAccountRequestSchema = LoginRequestSchema.extend({
   salt: SaltSchema
 })
 
+export const ChangePasswordRequestSchema = z.object({
+  currentHash: HashSchema,
+  hash: HashSchema,
+  salt: SaltSchema
+})
+
 export const HashInformationQuerySchema = z.object({
   username: UsernameSchema
 })

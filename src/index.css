@@ -130,6 +130,12 @@ h1 {
   color: var(--text-h);
 }
 
+.subheading {
+  color: #fff;
+  font-weight: 700;
+  font-size: inherit;
+}
+
 input {
   border: 2px solid var(--accent-border);
   padding: 15px;
