@@ -1,5 +1,27 @@
 # Live backend contract tests
 
+## Anonymous URL ownership
+
+Run `node tests/ownership.test.mjs <port>` against a local development server.
+This suite checks browser isolation, cookie attributes, signup claims, failed
+signup retries, and duplicate signup races. It creates accounts and links in the
+local database. Shortening requests are assumed to finish before signup begins.
+
+The existing initial migration now also creates the browser-token index.
+For a database that already applied that migration, run
+`npx wrangler d1 execute DB --local --file=migrations/0001_init.sql` to add those
+index without deleting existing data. Migration tracking will not rerun an
+edited migration automatically. Apply the equivalent schema update to hosted
+databases before deploying the new worker.
+
+Signup transfers matching unowned links and clears their browser tokens. Browser tokens
+are random UUIDs stored in unsigned cookies with a one-year lifetime. Expiration is
+enforced only by the browser; the server does not check token age.
+Anonymous URLs created before token tracking, in another
+browser, or after clearing cookies cannot be recovered through signup.
+
+## Existing API contracts
+
 Start a local development instance with its database migrations applied and a
 valid local `KEY`, then run (Node.js 22 or newer):
 
@@ -54,3 +76,18 @@ independent lookup/login checks. Dedicated tests still require the documented
 204 for account creation and login. A fixture failure is a test failure, never a
 skip. Current implementation defects are expected to produce a red test run;
 do not change expectations merely to match the implementation.
+
+## URL analytics
+
+Run the dependency-free unit and mocked route tests with Node.js 22.15+ (or a
+newer Node release with native TypeScript support and `module.registerHooks`):
+
+```sh
+node --test tests/analytics-schema.test.mjs tests/analytics-routes.test.mjs
+```
+
+These cover month-end retention boundaries, UTC gap filling, browser-family
+classification, route auth/ownership gates, aggregate response assembly, query
+failure responses, and redirect analytics writes. The route tests stub the
+Cloudflare runtime and session lookup; they do not validate live Cloudflare SQL
+execution or session cryptography.
